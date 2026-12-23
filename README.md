@@ -2,8 +2,7 @@
 
 TRAMPIST is a Hebrew-first, community-based ride-sharing and parcel delivery
 client MVP. The interface is RTL and uses a taxi-inspired yellow, black, and
-white identity. This repository currently runs in local demo mode; it does not
-connect to Supabase or provide production authentication.
+white identity. Accounts, data, permissions and photos are served by Supabase.
 
 ## Technology
 
@@ -11,8 +10,7 @@ connect to Supabase or provide production authentication.
 - Vite for development and production builds
 - Custom responsive CSS, with Tailwind CSS v4 available for utility styling
 - React Router for the application routes
-- A centralized TypeScript demo store persisted in localStorage
-- Supabase client configuration reserved for future integration
+- Supabase for authentication, the PostgreSQL database, and photo storage
 - ESLint and Prettier
 - Cloudflare Pages-compatible static output
 
@@ -28,24 +26,8 @@ npm install
 npm run dev
 ```
 
-Vite prints the local URL after startup. No environment file or backend
-credentials are required for the demo application.
-
-## Demo accounts
-
-All demo accounts use the password `demo123`:
-
-| Account | Email                  | Role                       |
-| ------- | ---------------------- | -------------------------- |
-| Ayala   | `ayala@trampist.demo`  | Regular user               |
-| Daniel  | `daniel@trampist.demo` | Regular user               |
-| Noa     | `noa@trampist.demo`    | Community administrator    |
-| Avi     | `admin@trampist.demo`  | Platform administrator     |
-| Tamar   | `tamar@trampist.demo`  | North community member     |
-| Tal     | `tal@trampist.demo`    | Pending membership request |
-
-Use the account selector in the top bar to switch demo identities. The sidebar
-includes a reset action that restores the original sample data.
+Complete the Supabase setup below first; without a `.env` file the application
+only shows a setup message.
 
 ## Included workflows
 
@@ -59,8 +41,8 @@ includes a reset action that restores the original sample data.
   administrator; assign community administrators.
 - Manage a profile, phone visibility, and read/unread notifications.
 
-Demo records are scoped to active communities with approved membership. Changes
-persist in `localStorage` for this browser until the reset action is used.
+Records are scoped to active communities with approved membership, enforced by
+row-level security in the database.
 
 ## Environment variables
 
@@ -100,45 +82,61 @@ src/
   components/
     layout/            Reserved for shared layout components
     ui/                Foundational reusable UI components
-  context.ts           Demo state context and access helpers
+  context.ts           Application state context and access hook
   pages/               Auth, rides, parcels, accounts, and communities
   lib/                 Formatting and Supabase client configuration
-  services/            Demo data models, persistence, and business rules
+  services/            Data types, authentication, and server access
   styles/              Reserved for additional global styles
   types/               Reserved for shared domain types
   utils/               Reserved for shared utilities
 public/                Static public assets
 ```
 
-The demo data service is the single client-side data boundary. It can later be
-replaced or adapted to call Supabase services without moving business logic
-into page components.
+`services/serverStore.ts` is the single data boundary: it loads what the database
+lets the signed-in user see and sends every change to a database function.
+Data is reloaded after each change, when the tab regains focus, and every minute.
 
 ## Routing and language
 
 The document uses Hebrew (`lang="he"`) and right-to-left direction
 (`dir="rtl"`). Heebo Variable is bundled locally. Main routes include `/login`,
-`/register`, `/recover`, `/dashboard`, `/rides`, `/rides/new`, `/rides/:id`,
+`/register`, `/recover`, `/reset-password`, `/dashboard`, `/rides`, `/rides/new`, `/rides/:id`,
 `/my-rides`, `/parcels`, `/parcels/new`, `/parcels/:id`, `/my-parcels`,
 `/delivery-offers`, `/notifications`, `/profile`, `/communities`,
 `/communities/:id`, `/admin/community`, and `/admin/platform`.
 
-## Demo limitations
-
-Demo login and registration are client-side conveniences, not secure
-authentication. Passwords and sample data are stored in browser localStorage.
-Do not use real personal information. Client-side roles only shape the demo
-experience; a production release must enforce membership, authorization, and
-data access in the backend and database. Password recovery does not send email.
-
 ## Supabase setup
 
-The centralized client and initialization status live in `src/lib/supabase.ts`.
-When both variables are present, the module initializes the client and logs a
-credential-free status message in the browser console. With blank values, the
-existing demo mode and localStorage continue to work. This MVP does not yet use
-Supabase for authentication, storage, or data; backend persistence and
-server-side authorization still need implementation.
+1. Create a project at <https://supabase.com>.
+2. In **SQL Editor**, run the two files in `supabase/migrations/` in name order:
+   `20261213134500_initial_schema.sql`, then
+   `20261223090000_client_integration.sql`. Do this before anyone registers.
+3. Copy `.env.example` to `.env` and fill in the project URL and the
+   **publishable** key from the project's API settings. Restart `npm run dev`.
+4. In **Authentication → URL Configuration**, set the Site URL (for local work,
+   `http://localhost:5173`) and add `<site>/communities` and
+   `<site>/reset-password` as redirect URLs, for each address you use.
+5. Register your own account in the application, then make it the platform
+   administrator from the SQL Editor:
+
+   ```sql
+   insert into public.platform_admins (user_id)
+   select id from auth.users where email = 'YOUR_EMAIL';
+   ```
+
+6. Reload the application and open `/admin/platform` to create the first
+   community and assign its administrator. Give members its invitation code.
+
+The first account can enter any text as an invitation code: no community exists
+yet, so the application reports an invalid code, and the account still works.
+
+Supabase's built-in email sender is heavily rate-limited. Configure custom SMTP
+before inviting real users.
+
+The second migration schedules a `pg_cron` job that releases unconfirmed
+waiting-list seats after 15 minutes. If the SQL Editor reports that `pg_cron` is
+unavailable, enable it under **Database → Extensions** and schedule
+`select public.expire_ride_waitlist_seats()` every minute.
 
 ## Cloudflare Pages
 
@@ -147,7 +145,7 @@ Connect the repository to Cloudflare Pages and configure:
 - **Build command:** `npm run build`
 - **Build output directory:** `dist`
 - **Production and preview environment variables:** `VITE_SUPABASE_URL` and
-  `VITE_SUPABASE_PUBLISHABLE_KEY` (only when Supabase is configured)
+  `VITE_SUPABASE_PUBLISHABLE_KEY` (both are required)
 
 Vite's static output is suitable for Pages. No deployment, remote repository,
 or Cloudflare account configuration is performed by this project setup.

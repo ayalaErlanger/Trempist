@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useDemo } from './context'
+import { useApp } from './context'
 
 const baseNavigation = [
   { to: '/dashboard', label: 'לוח הבית', icon: '⌂' },
@@ -16,7 +16,7 @@ const baseNavigation = [
 ]
 
 export function App() {
-  const { state, user, activeCommunity, dispatch, logout } = useDemo()
+  const { state, user, activeCommunity, dispatch, logout } = useApp()
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   const unreadCount = state.notifications.filter(
@@ -34,8 +34,7 @@ export function App() {
   ]
 
   function signOut() {
-    logout()
-    navigate('/login')
+    void logout().then(() => navigate('/login'))
   }
 
   return (
@@ -74,7 +73,9 @@ export function App() {
                 })
               }
             >
-              {!user && <option value="">אין קהילה זמינה</option>}
+              {!state.activeCommunityId && (
+                <option value="">אין קהילה זמינה</option>
+              )}
               {state.communities
                 .filter(
                   (community) =>
@@ -101,31 +102,10 @@ export function App() {
             <span aria-hidden="true">◉</span>
             {unreadCount > 0 && <b>{unreadCount}</b>}
           </Link>
-          <label className="account-switcher">
+          <span className="account-switcher">
             <span className="avatar">{user?.name.slice(0, 1) ?? '?'}</span>
-            <select
-              aria-label="החלפת חשבון הדגמה"
-              value={user?.email ?? ''}
-              onChange={(event) => {
-                const nextUser = state.users.find(
-                  (item) => item.email === event.target.value,
-                )
-                if (nextUser)
-                  dispatch({ type: 'switch-user', userId: nextUser.id })
-              }}
-            >
-              {state.users.map((account) => (
-                <option key={account.email} value={account.email}>
-                  {account.name} ·{' '}
-                  {account.role === 'platform_admin'
-                    ? 'מנהלת מערכת'
-                    : account.role === 'community_admin'
-                      ? 'מנהלת קהילה'
-                      : 'משתמש/ת'}
-                </option>
-              ))}
-            </select>
-          </label>
+            <strong>{user?.name}</strong>
+          </span>
           <button className="logout-button" type="button" onClick={signOut}>
             יציאה
           </button>
@@ -171,25 +151,6 @@ export function App() {
               </NavLink>
             ))}
           </nav>
-          <div className="demo-note">
-            <span className="demo-dot" />
-            <div>
-              <strong>מצב הדגמה</strong>
-              <small>המידע נשמר בדפדפן</small>
-            </div>
-          </div>
-          <button
-            className="reset-demo-button"
-            type="button"
-            onClick={() => {
-              if (
-                window.confirm('לאפס את כל נתוני ההדגמה ולחזור לחשבון איילה?')
-              )
-                dispatch({ type: 'reset' })
-            }}
-          >
-            איפוס נתוני הדגמה
-          </button>
           <div className="sidebar-bottom">
             <span className="avatar avatar-large">
               {user?.name.slice(0, 1) ?? '?'}
@@ -215,7 +176,7 @@ export function App() {
         </aside>
         <main id="main-content" className="main-content">
           <div className="mobile-community-line">
-            {activeCommunity?.name ?? 'קהילות'} <span>·</span> מצב הדגמה
+            {activeCommunity?.name ?? 'קהילות'}
           </div>
           <Outlet />
         </main>

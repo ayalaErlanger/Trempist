@@ -55,6 +55,7 @@ const statusNames: Record<string, string> = {
   collected: 'נאספה',
   delivered: 'נמסרה',
   cancelled: 'בוטלה',
+  completed: 'הסתיימה',
   pending: 'ממתין לאישור',
   approved: 'אושרה',
   rejected: 'נדחתה',

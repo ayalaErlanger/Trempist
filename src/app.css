@@ -2615,3 +2615,29 @@ button:disabled {
 .community-details-editor > strong {
   font-size: 11px;
 }
+.app-toast {
+  position: fixed;
+  inset-inline: 16px;
+  inset-block-end: 20px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 460px;
+  margin-inline: auto;
+  padding: 12px 16px;
+  border-inline-start: 4px solid var(--danger);
+  border-radius: 4px;
+  color: #8b3930;
+  background: #fff1ee;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+  font-size: 14px;
+}
+.app-toast button {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}

@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useDemo } from '@/app/context'
-import type { ParcelRequest } from '@/services/demoStore'
+import { useApp } from '@/app/context'
+import type { ParcelRequest } from '@/services/types'
 import {
   EmptyState,
   Feedback,
@@ -15,7 +15,7 @@ import { formatDate, formatMoney } from '@/lib/format'
 import { localDateValue } from '@/lib/validation'
 
 export function ParcelSearchPage() {
-  const { state, activeCommunity, user } = useDemo()
+  const { state, activeCommunity, user } = useApp()
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
   const [availableOnly, setAvailableOnly] = useState(true)
@@ -118,7 +118,7 @@ export function ParcelSearchPage() {
 }
 
 export function PublishParcelPage() {
-  const { activeCommunity, user, dispatch } = useDemo()
+  const { activeCommunity, user, dispatch } = useApp()
   const today = localDateValue()
   const [origin, setOrigin] = useState(user?.city ?? '')
   const [destination, setDestination] = useState('')
@@ -129,24 +129,29 @@ export function PublishParcelPage() {
   const [description, setDescription] = useState('')
   const [paid, setPaid] = useState(false)
   const [price, setPrice] = useState('')
-  const [imageData, setImageData] = useState('')
+  const [photo, setPhoto] = useState<{ file: File; preview: string } | null>(
+    null,
+  )
   const [error, setError] = useState('')
   const [published, setPublished] = useState(false)
 
   function uploadImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
     if (!file) return
-    if (!file.type.startsWith('image/') || file.size > 2_000_000) {
-      setError('יש לבחור תמונה בגודל של עד 2MB.')
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 2_000_000
+    ) {
+      setError('יש לבחור תמונת JPG, PNG או WebP בגודל של עד 2MB.')
       event.target.value = ''
       return
     }
     const reader = new FileReader()
-    reader.onload = () => setImageData(String(reader.result))
+    reader.onload = () => setPhoto({ file, preview: String(reader.result) })
     reader.readAsDataURL(file)
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!activeCommunity)
       return setError('צריך לבחור קהילה מאושרת לפני פרסום בקשה.')
@@ -156,8 +161,10 @@ export function PublishParcelPage() {
       )
     if (paid && (!Number.isFinite(Number(price)) || Number(price) < 0))
       return setError('יש להזין מחיר תקין ללא סכום שלילי.')
-    dispatch({
+    setError('')
+    const created = await dispatch({
       type: 'create-parcel',
+      photo: photo?.file ?? null,
       parcel: {
         communityId: activeCommunity.id,
         origin: origin.trim(),
@@ -167,12 +174,10 @@ export function PublishParcelPage() {
         pickupDate,
         deliveryDate,
         description: description.trim(),
-        imageData,
         price: paid ? Number(price) : null,
       },
     })
-    setError('')
-    setPublished(true)
+    if (created) setPublished(true)
   }
 
   return (
@@ -282,22 +287,22 @@ export function PublishParcelPage() {
             </FormField>
             <FormField
               label="תמונה (רשות)"
-              hint="עד 2MB, נשמרת בדפדפן במצב הדגמה."
+              hint="JPG, PNG או WebP עד 2MB. גלויה לחברי הקהילה בלבד."
             >
               <input
                 className="file-input"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={uploadImage}
               />
             </FormField>
-            {imageData && (
+            {photo && (
               <div className="image-preview">
-                <img src={imageData} alt="תצוגה מקדימה של החבילה" />
+                <img src={photo.preview} alt="תצוגה מקדימה של החבילה" />
                 <button
                   type="button"
                   className="clear-button"
-                  onClick={() => setImageData('')}
+                  onClick={() => setPhoto(null)}
                 >
                   הסרת תמונה
                 </button>
@@ -351,11 +356,10 @@ export function PublishParcelPage() {
 
 export function ParcelDetailsPage() {
   const { id = '' } = useParams()
-  const { state, user, dispatch, isMember } = useDemo()
+  const { state, user, dispatch, isMember } = useApp()
   const parcel = state.parcels.find((item) => item.id === id)
   const [message, setMessage] = useState('')
   const [offerPrice, setOfferPrice] = useState('')
-  const [feedback, setFeedback] = useState('')
   if (!parcel || !isMember(parcel.communityId))
     return (
       <div className="page-content">
@@ -385,13 +389,12 @@ export function ParcelDetailsPage() {
 
   function submitOffer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    dispatch({
+    void dispatch({
       type: 'make-offer',
       parcelId: id,
       message: message.trim(),
       price: offerPrice ? Number(offerPrice) : null,
     })
-    setFeedback('ההצעה נשלחה למבקשת.')
   }
 
   return (
@@ -409,10 +412,10 @@ export function ParcelDetailsPage() {
       />
       <div className="details-layout">
         <Panel className="parcel-detail-main">
-          {parcel.imageData && (
+          {parcel.imageUrl && (
             <img
               className="parcel-detail-image"
-              src={parcel.imageData}
+              src={parcel.imageUrl}
               alt="תמונת החבילה"
             />
           )}
@@ -564,7 +567,6 @@ export function ParcelDetailsPage() {
                   onChange={(event) => setOfferPrice(event.target.value)}
                 />
               </FormField>
-              {feedback && <Feedback tone="success">{feedback}</Feedback>}
               <PrimaryButton type="submit" disabled={Boolean(ownOffer)}>
                 שליחת הצעת הובלה
               </PrimaryButton>
@@ -611,7 +613,7 @@ export function ParcelDetailsPage() {
 }
 
 export function MyParcelsPage() {
-  const { state, user, isMember } = useDemo()
+  const { state, user, isMember } = useApp()
   if (!user) return null
   const parcels = state.parcels.filter(
     (parcel) => parcel.requesterId === user.id && isMember(parcel.communityId),
@@ -671,7 +673,7 @@ export function MyParcelsPage() {
 }
 
 export function DeliveryOffersPage() {
-  const { state, user, dispatch, isMember } = useDemo()
+  const { state, user, dispatch, isMember } = useApp()
   if (!user) return null
   const offers = state.deliveryOffers.filter(
     (offer) =>
@@ -774,7 +776,7 @@ export function DeliveryOffersPage() {
 }
 
 function ParcelCard({ parcel }: { parcel: ParcelRequest }) {
-  const { state, user } = useDemo()
+  const { state, user } = useApp()
   const requester = state.users.find((item) => item.id === parcel.requesterId)
   const offered = state.deliveryOffers.some(
     (offer) =>

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useDemo } from '@/app/context'
+import { useApp } from '@/app/context'
 import {
   EmptyState,
   Feedback,
@@ -12,12 +12,9 @@ import {
 } from '@/components/ui/PageBits'
 
 export function CommunitiesPage() {
-  const { state, user, dispatch } = useDemo()
+  const { state, user, dispatch } = useApp()
   const [inviteCode, setInviteCode] = useState('')
-  const [feedback, setFeedback] = useState<{
-    tone: 'success' | 'error'
-    text: string
-  } | null>(null)
+  const [sent, setSent] = useState(false)
   if (!user) return null
   const memberships = state.memberships.filter(
     (item) => item.userId === user.id,
@@ -38,38 +35,11 @@ export function CommunitiesPage() {
       } => Boolean(item.community),
     )
 
-  function join(event: FormEvent<HTMLFormElement>) {
+  async function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const community = state.communities.find(
-      (item) =>
-        item.active &&
-        item.inviteCode.toLowerCase() === inviteCode.trim().toLowerCase(),
-    )
-    if (!community) {
-      setFeedback({
-        tone: 'error',
-        text: 'קוד ההזמנה לא נמצא או שהקהילה אינה פעילה.',
-      })
-      return
-    }
-    if (
-      memberships.some(
-        (membership) =>
-          membership.communityId === community.id &&
-          membership.status !== 'rejected',
-      )
-    ) {
-      setFeedback({
-        tone: 'error',
-        text: 'כבר קיימת בקשה או חברות בקהילה הזאת.',
-      })
-      return
-    }
-    dispatch({ type: 'join-community', inviteCode })
-    setFeedback({
-      tone: 'success',
-      text: `בקשת ההצטרפות ל${community.name} נשלחה לאישור.`,
-    })
+    setSent(false)
+    if (!(await dispatch({ type: 'join-community', inviteCode }))) return
+    setSent(true)
     setInviteCode('')
   }
 
@@ -94,28 +64,30 @@ export function CommunitiesPage() {
                 <span className="page-eyebrow">{community.city}</span>
                 <h2>{community.name}</h2>
                 <p>{community.description}</p>
-                <div className="community-card-meta">
-                  <span>
-                    {
-                      state.memberships.filter(
-                        (item) =>
-                          item.communityId === community.id &&
-                          item.status === 'approved',
-                      ).length
-                    }{' '}
-                    חברים
-                  </span>
-                  <span>
-                    {
-                      state.rides.filter(
-                        (ride) =>
-                          ride.communityId === community.id &&
-                          ride.status === 'active',
-                      ).length
-                    }{' '}
-                    נסיעות פתוחות
-                  </span>
-                </div>
+                {membership.status === 'approved' && (
+                  <div className="community-card-meta">
+                    <span>
+                      {
+                        state.memberships.filter(
+                          (item) =>
+                            item.communityId === community.id &&
+                            item.status === 'approved',
+                        ).length
+                      }{' '}
+                      חברים
+                    </span>
+                    <span>
+                      {
+                        state.rides.filter(
+                          (ride) =>
+                            ride.communityId === community.id &&
+                            ride.status === 'active',
+                        ).length
+                      }{' '}
+                      נסיעות פתוחות
+                    </span>
+                  </div>
+                )}
                 {membership.status === 'approved' ? (
                   <div className="button-row">
                     <Link
@@ -159,8 +131,10 @@ export function CommunitiesPage() {
         <Panel title="מצטרפים לקהילה" className="join-community-panel">
           <p>קוד ההזמנה מגיע מחבר/ת הקהילה או מהמנהל/ת שלה.</p>
           <form className="form-stack" onSubmit={join}>
-            {feedback && (
-              <Feedback tone={feedback.tone}>{feedback.text}</Feedback>
+            {sent && (
+              <Feedback tone="success">
+                בקשת ההצטרפות נשלחה לאישור מנהל/ת הקהילה.
+              </Feedback>
             )}
             <FormField label="קוד הזמנה" required>
               <input
@@ -168,28 +142,10 @@ export function CommunitiesPage() {
                 required
                 value={inviteCode}
                 onChange={(event) => setInviteCode(event.target.value)}
-                placeholder="לדוגמה CENTER24"
               />
             </FormField>
             <PrimaryButton type="submit">בקשת הצטרפות</PrimaryButton>
           </form>
-          <div className="community-code-hint">
-            <span>קודי דמו לבדיקה</span>
-            <div>
-              {state.communities
-                .filter((community) => community.active)
-                .map((community) => (
-                  <button
-                    key={community.id}
-                    type="button"
-                    onClick={() => setInviteCode(community.inviteCode)}
-                  >
-                    <strong>{community.city}</strong>
-                    <code>{community.inviteCode}</code>
-                  </button>
-                ))}
-            </div>
-          </div>
         </Panel>
       </div>
     </div>
@@ -198,7 +154,7 @@ export function CommunitiesPage() {
 
 export function CommunityDetailsPage() {
   const { id = '' } = useParams()
-  const { state, user, isMember, canManage } = useDemo()
+  const { state, user, isMember, canManage } = useApp()
   const community = state.communities.find((item) => item.id === id)
   if (!community || !user || !isMember(id))
     return (
@@ -307,7 +263,7 @@ export function CommunityDetailsPage() {
 }
 
 export function CommunityAdminPage() {
-  const { state, user, dispatch, canManage } = useDemo()
+  const { state, user, dispatch, canManage } = useApp()
   if (!user) return null
   const managedCommunities =
     user.role === 'platform_admin'
@@ -323,7 +279,7 @@ export function CommunityAdminPage() {
         />
         <EmptyState
           title="אין לך הרשאת ניהול קהילה"
-          description="אפשר לבדוק את הממשק עם חשבון מנהלת הדמו: noa@trampist.demo."
+          description="מנהל/ת המערכת יכול/ה להקצות הרשאת ניהול."
         />
       </div>
     )
@@ -437,7 +393,7 @@ export function CommunityAdminPage() {
 }
 
 export function PlatformAdminPage() {
-  const { state, user, dispatch } = useDemo()
+  const { state, user, dispatch } = useApp()
   const [name, setName] = useState('')
   const [city, setCity] = useState('')
   const [description, setDescription] = useState('')
@@ -450,41 +406,37 @@ export function PlatformAdminPage() {
       <div className="page-content">
         <EmptyState
           title="העמוד שמור למנהלות מערכת"
-          description="אפשר לעבור לחשבון מנהלת הדמו דרך בורר החשבונות בסרגל העליון."
+          description="לחשבון שלך אין הרשאת ניהול מערכת."
         />
       </div>
     )
-  function createCommunity(event: FormEvent<HTMLFormElement>) {
+  async function createCommunity(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (
-      state.communities.some(
-        (item) =>
-          item.inviteCode.toLowerCase() === inviteCode.trim().toLowerCase(),
-      )
-    )
-      return setMessage('קוד הזמנה כבר קיים. יש לבחור קוד אחר.')
-    dispatch({
+    setMessage('')
+    const created = await dispatch({
       type: 'create-community',
       name: name.trim(),
       city: city.trim(),
       description: description.trim(),
       inviteCode: inviteCode.trim().toUpperCase(),
     })
+    if (!created) return
     setName('')
     setCity('')
     setDescription('')
     setInviteCode('')
     setMessage('הקהילה נוצרה.')
   }
-  function assignAdmin(event: FormEvent<HTMLFormElement>) {
+  async function assignAdmin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!assignTo || !assignCommunity) return
-    dispatch({
+    setMessage('')
+    const assigned = await dispatch({
       type: 'assign-admin',
       userId: assignTo,
       communityId: assignCommunity,
     })
-    setMessage('הרשאת מנהל/ת הקהילה עודכנה.')
+    if (assigned) setMessage('הרשאת מנהל/ת הקהילה עודכנה.')
   }
   return (
     <div className="page-content">
@@ -636,7 +588,7 @@ function MembershipRow({
   onRemove?: () => void
   removable?: boolean
 }) {
-  const { state } = useDemo()
+  const { state } = useApp()
   const member = state.users.find((item) => item.id === membership.userId)
   const community = state.communities.find(
     (item) => item.id === membership.communityId,
@@ -681,7 +633,7 @@ function CommunityAdminCard({
     active: boolean
   }
 }) {
-  const { dispatch, state } = useDemo()
+  const { dispatch, state } = useApp()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(community.name)
   const [city, setCity] = useState(community.city)
@@ -716,16 +668,9 @@ function CommunityAdminCard({
       {editing && (
         <form
           className="community-edit-form"
-          onSubmit={(event) => {
+          onSubmit={async (event) => {
             event.preventDefault()
-            const duplicate = state.communities.some(
-              (item) =>
-                item.id !== community.id &&
-                item.inviteCode.toLowerCase() ===
-                  inviteCode.trim().toLowerCase(),
-            )
-            if (duplicate) return
-            dispatch({
+            const saved = await dispatch({
               type: 'update-community',
               communityId: community.id,
               name,
@@ -734,7 +679,7 @@ function CommunityAdminCard({
               inviteCode,
               active: community.active,
             })
-            setEditing(false)
+            if (saved) setEditing(false)
           }}
         >
           <FormField label="שם">
@@ -807,22 +752,23 @@ function CommunityDetailsEditor({
 }: {
   community: { id: string; name: string; description: string }
 }) {
-  const { dispatch } = useDemo()
+  const { dispatch } = useApp()
   const [name, setName] = useState(community.name)
   const [description, setDescription] = useState(community.description)
   const [saved, setSaved] = useState(false)
   return (
     <form
       className="community-details-editor"
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault()
-        dispatch({
+        setSaved(false)
+        const accepted = await dispatch({
           type: 'edit-community-details',
           communityId: community.id,
           name: name.trim(),
           description: description.trim(),
         })
-        setSaved(true)
+        setSaved(accepted)
       }}
     >
       <strong>{community.name}</strong>

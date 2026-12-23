@@ -1,7 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useDemo } from '@/app/context'
-import type { Ride, RideRequestStatus, RideType } from '@/services/demoStore'
+import { useApp } from '@/app/context'
+import type {
+  Ride,
+  RideRequest,
+  RideRequestStatus,
+  RideType,
+} from '@/services/types'
 import {
   EmptyState,
   Feedback,
@@ -15,12 +20,12 @@ import { formatDate, formatMoney } from '@/lib/format'
 import { localDateValue } from '@/lib/validation'
 
 export function DashboardPage() {
-  const { state, user, activeCommunity } = useDemo()
+  const { state, user, activeCommunity } = useApp()
   if (!user)
     return (
       <EmptyState
         title="צריך להתחבר כדי להמשיך"
-        description="כניסה לחשבון דמו תציג את הנסיעות והפעילות שלך."
+        description="כניסה לחשבון תציג את הנסיעות והפעילות שלך."
         action={
           <Link className="action-button action-primary" to="/login">
             כניסה
@@ -245,7 +250,7 @@ export function DashboardPage() {
 }
 
 export function RideSearchPage() {
-  const { state, activeCommunity, user, isMember } = useDemo()
+  const { state, activeCommunity, user, isMember } = useApp()
   const [origin, setOrigin] = useState('')
   const [destination, setDestination] = useState('')
   const [originArea, setOriginArea] = useState('')
@@ -458,7 +463,7 @@ export function RideSearchPage() {
 }
 
 export function PublishRidePage() {
-  const { activeCommunity, user, dispatch } = useDemo()
+  const { activeCommunity, user, dispatch } = useApp()
   const today = localDateValue()
   const [origin, setOrigin] = useState(user?.city ?? '')
   const [destination, setDestination] = useState('')
@@ -475,7 +480,7 @@ export function PublishRidePage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!activeCommunity || !user)
       return setError('צריך לבחור קהילה מאושרת לפני פרסום נסיעה.')
@@ -484,7 +489,8 @@ export function PublishRidePage() {
       return setError('מספר המושבים צריך להיות בין 1 ל־8.')
     if (paid && (!Number.isFinite(Number(price)) || Number(price) < 0))
       return setError('יש להזין מחיר תקין, ללא סכום שלילי.')
-    dispatch({
+    setError('')
+    const created = await dispatch({
       type: 'create-ride',
       ride: {
         communityId: activeCommunity.id,
@@ -501,8 +507,7 @@ export function PublishRidePage() {
         approvalRequired,
       },
     })
-    setError('')
-    setSuccess(true)
+    if (created) setSuccess(true)
   }
 
   return (
@@ -690,7 +695,7 @@ export function PublishRidePage() {
 
 export function RideDetailsPage() {
   const { id = '' } = useParams()
-  const { state, user, dispatch, isMember, canManage } = useDemo()
+  const { state, user, dispatch, isMember, canManage } = useApp()
   const ride = state.rides.find((item) => item.id === id)
   if (!ride || !isMember(ride.communityId))
     return (
@@ -833,11 +838,11 @@ export function RideDetailsPage() {
             <div className="own-request-state">
               <StatusPill status={ownRequest.status} />
               <p>
-                {ownRequest.status === 'waiting' && ride.seatsAvailable > 0
+                {ownRequest.status === 'waiting' && ownRequest.seatOffered
                   ? 'התפנה מקום, אפשר לאשר הצטרפות.'
                   : approvalNames[ownRequest.status]}
               </p>
-              {ownRequest.status === 'waiting' && ride.seatsAvailable > 0 && (
+              {ownRequest.status === 'waiting' && ownRequest.seatOffered && (
                 <PrimaryButton
                   onClick={() =>
                     dispatch({
@@ -910,7 +915,7 @@ export function RideDetailsPage() {
 }
 
 export function MyRidesPage() {
-  const { state, user, dispatch } = useDemo()
+  const { state, user, dispatch } = useApp()
   const [tab, setTab] = useState('published')
   if (!user) return null
   const communityIds = state.memberships
@@ -1109,7 +1114,7 @@ export function MyRidesPage() {
 }
 
 function RideCard({ ride }: { ride: Ride }) {
-  const { state, user } = useDemo()
+  const { state, user } = useApp()
   const owner = state.users.find((item) => item.id === ride.ownerId)
   const existing = state.rideRequests.some(
     (request) =>
@@ -1202,7 +1207,7 @@ function RequestList({
     status: RideRequestStatus
   }[]
 }) {
-  const { state, dispatch, user } = useDemo()
+  const { state, dispatch, user } = useApp()
   if (!requests.length)
     return <p className="muted-copy">עדיין אין בקשות הצטרפות.</p>
   return (
@@ -1215,7 +1220,8 @@ function RequestList({
             <span className="request-person">
               <strong>{passenger?.name}</strong>
               <small>
-                {passenger?.city} · {request.seats} נוסע/ת
+                {passenger?.city && `${passenger.city} · `}
+                {request.seats} נוסע/ת
               </small>
             </span>
             <StatusPill status={request.status} />
@@ -1253,12 +1259,8 @@ function RequestList({
   )
 }
 
-function MyRequestList({
-  requests,
-}: {
-  requests: { id: string; rideId: string; status: RideRequestStatus }[]
-}) {
-  const { state, dispatch } = useDemo()
+function MyRequestList({ requests }: { requests: RideRequest[] }) {
+  const { state, dispatch } = useApp()
   const rows = requests
     .map((request) => ({
       request,
@@ -1300,7 +1302,7 @@ function MyRequestList({
             </Link>
           </div>
           <div className="my-ride-actions">
-            {request.status === 'waiting' && ride.seatsAvailable > 0 && (
+            {request.status === 'waiting' && request.seatOffered && (
               <PrimaryButton
                 onClick={() =>
                   dispatch({ type: 'confirm-waiting', requestId: request.id })
