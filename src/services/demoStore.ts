@@ -482,9 +482,20 @@ export function loadDemoState(): DemoState {
   }
 }
 
+let saveFailureReported = false
+
 export function saveDemoState(state: DemoState) {
-  if (typeof window !== 'undefined') {
+  if (typeof window === 'undefined') return
+  try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    saveFailureReported = false
+  } catch {
+    // Storage can be full (usually from parcel photos) or blocked.
+    if (saveFailureReported) return
+    saveFailureReported = true
+    window.alert(
+      'לא ניתן לשמור את השינויים בדפדפן, ייתכן שהאחסון מלא. השינויים האחרונים יאבדו ברענון הדף. אפשר לנסות תמונה קטנה יותר או לאפס את נתוני ההדגמה.',
+    )
   }
 }
 
