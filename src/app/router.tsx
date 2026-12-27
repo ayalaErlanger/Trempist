@@ -1,7 +1,12 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { App } from './App'
 import { RequireAuth } from './RequireAuth'
-import { LoginPage, RecoverPage, RegisterPage } from '@/pages/AuthPages'
+import {
+  AdminSetupPage,
+  LoginPage,
+  RecoverPage,
+  RegisterPage,
+} from '@/pages/AuthPages'
 import {
   DashboardPage,
   MyRidesPage,
@@ -28,6 +33,7 @@ export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
   { path: '/register', element: <RegisterPage /> },
   { path: '/recover', element: <RecoverPage /> },
+  { path: '/admin/setup', element: <AdminSetupPage /> },
   {
     path: '/',
     element: <App />,

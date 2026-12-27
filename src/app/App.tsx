@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useDemo } from './context'
+import { isSupabaseConfigured } from '@/lib/supabase'
 
 const baseNavigation = [
   { to: '/dashboard', label: 'לוח הבית', icon: '⌂' },
@@ -16,7 +17,8 @@ const baseNavigation = [
 ]
 
 export function App() {
-  const { state, user, activeCommunity, dispatch, logout } = useDemo()
+  const { state, user, activeCommunity, dispatch, logout, serverError } =
+    useDemo()
   const [menuOpen, setMenuOpen] = useState(false)
   const navigate = useNavigate()
   const unreadCount = state.notifications.filter(
@@ -33,8 +35,8 @@ export function App() {
     { to: '/profile', label: 'הפרופיל שלי', icon: '○' },
   ]
 
-  function signOut() {
-    logout()
+  async function signOut() {
+    await logout()
     navigate('/login')
   }
 
@@ -174,22 +176,28 @@ export function App() {
           <div className="demo-note">
             <span className="demo-dot" />
             <div>
-              <strong>מצב הדגמה</strong>
-              <small>המידע נשמר בדפדפן</small>
+              <strong>{isSupabaseConfigured ? 'מצב שרת' : 'מצב הדגמה'}</strong>
+              <small>
+                {isSupabaseConfigured
+                  ? 'המידע נשמר ב-Supabase'
+                  : 'המידע נשמר בדפדפן'}
+              </small>
             </div>
           </div>
-          <button
-            className="reset-demo-button"
-            type="button"
-            onClick={() => {
-              if (
-                window.confirm('לאפס את כל נתוני ההדגמה ולחזור לחשבון איילה?')
-              )
-                dispatch({ type: 'reset' })
-            }}
-          >
-            איפוס נתוני הדגמה
-          </button>
+          {!isSupabaseConfigured && (
+            <button
+              className="reset-demo-button"
+              type="button"
+              onClick={() => {
+                if (
+                  window.confirm('לאפס את כל נתוני ההדגמה ולחזור לחשבון איילה?')
+                )
+                  dispatch({ type: 'reset' })
+              }}
+            >
+              איפוס נתוני הדגמה
+            </button>
+          )}
           <div className="sidebar-bottom">
             <span className="avatar avatar-large">
               {user?.name.slice(0, 1) ?? '?'}
@@ -214,8 +222,14 @@ export function App() {
           </div>
         </aside>
         <main id="main-content" className="main-content">
+          {serverError && (
+            <div className="server-error-banner" role="alert">
+              {serverError}
+            </div>
+          )}
           <div className="mobile-community-line">
-            {activeCommunity?.name ?? 'קהילות'} <span>·</span> מצב הדגמה
+            {activeCommunity?.name ?? 'קהילות'} <span>·</span>{' '}
+            {isSupabaseConfigured ? 'מצב שרת' : 'מצב הדגמה'}
           </div>
           <Outlet />
         </main>

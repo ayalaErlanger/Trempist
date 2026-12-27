@@ -1,12 +1,14 @@
-import { createContext, useContext, type Dispatch } from 'react'
+import { createContext, useContext } from 'react'
 import type { DemoAction, DemoState } from '@/services/demoStore'
 
 export interface DemoContextValue {
   state: DemoState
   user: DemoState['users'][number] | undefined
   activeCommunity: DemoState['communities'][number] | undefined
-  dispatch: Dispatch<DemoAction>
-  login: (email: string, password: string) => boolean
+  dispatch: (action: DemoAction) => void
+  authLoading: boolean
+  serverError: string
+  login: (email: string, password: string) => Promise<boolean>
   register: (input: {
     name: string
     email: string
@@ -14,8 +16,9 @@ export interface DemoContextValue {
     city: string
     password: string
     inviteCode: string
-  }) => boolean
-  logout: () => void
+  }) => Promise<boolean>
+  recover: (email: string) => Promise<boolean>
+  logout: () => Promise<void>
   reset: () => void
   switchUser: (userId: string) => void
   canManage: (communityId: string) => boolean

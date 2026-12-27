@@ -2,8 +2,8 @@
 
 TRAMPIST is a Hebrew-first, community-based ride-sharing and parcel delivery
 client MVP. The interface is RTL and uses a taxi-inspired yellow, black, and
-white identity. This repository currently runs in local demo mode; it does not
-connect to Supabase or provide production authentication.
+white identity. It supports local demo mode and switches to Supabase when the
+required environment variables are configured.
 
 ## Technology
 
@@ -12,7 +12,7 @@ connect to Supabase or provide production authentication.
 - Custom responsive CSS, with Tailwind CSS v4 available for utility styling
 - React Router for the application routes
 - A centralized TypeScript demo store persisted in localStorage
-- Supabase client configuration reserved for future integration
+- Supabase authentication and database adapters with automatic demo fallback
 - ESLint and Prettier
 - Cloudflare Pages-compatible static output
 
@@ -61,6 +61,9 @@ includes a reset action that restores the original sample data.
 
 Demo records are scoped to active communities with approved membership. Changes
 persist in `localStorage` for this browser until the reset action is used.
+When Supabase variables are present, authentication, profiles, communities,
+rides, parcels, delivery offers, memberships, and notifications are loaded
+from the configured Supabase project instead.
 
 ## Environment variables
 
@@ -136,9 +139,33 @@ data access in the backend and database. Password recovery does not send email.
 The centralized client and initialization status live in `src/lib/supabase.ts`.
 When both variables are present, the module initializes the client and logs a
 credential-free status message in the browser console. With blank values, the
-existing demo mode and localStorage continue to work. This MVP does not yet use
-Supabase for authentication, storage, or data; backend persistence and
-server-side authorization still need implementation.
+existing demo mode and localStorage continue to work.
+
+Apply `supabase/migrations/20261213134500_initial_schema.sql` to the project
+before enabling production mode. The client uses Supabase Auth for sign-in,
+registration, and password recovery, and calls the migration's RPC functions
+for secured data operations. The migration's RLS policies remain the authority
+for database access.
+
+### First platform administrator
+
+The `/admin/setup` page creates the first platform administrator with an email
+and password. It is intentionally one-time: the server rejects setup after a
+platform administrator already exists.
+
+Apply the migration in `supabase/migrations/20261227232000_bootstrap_platform_admin.sql`,
+set a random `ADMIN_BOOTSTRAP_SECRET` as a Supabase Edge Function secret, and
+deploy `supabase/functions/bootstrap-platform-admin`. The function uses
+Supabase's server-only service-role credential; never add that credential to
+Vite environment variables.
+
+After deployment, open `/admin/setup`, enter the bootstrap secret and the
+administrator's email/password, and submit. The page signs in immediately
+after creating the account. Remove the setup link or rotate the secret after
+the first administrator is created.
+
+Parcel photos are not uploaded by this adapter yet; the migration expects a
+private Storage bucket and separate upload policies.
 
 ## Cloudflare Pages
 

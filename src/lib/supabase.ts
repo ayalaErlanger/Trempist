@@ -1,4 +1,26 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+
+type DatabaseTable = {
+  Row: Record<string, unknown>
+  Insert: Record<string, unknown>
+  Update: Record<string, unknown>
+  Relationships: []
+}
+
+type DatabaseFunction = {
+  Args: Record<string, unknown>
+  Returns: unknown
+}
+
+export type Database = {
+  public: {
+    Tables: Record<string, DatabaseTable>
+    Views: Record<string, DatabaseTable>
+    Functions: Record<string, DatabaseFunction>
+    Enums: Record<string, string>
+    CompositeTypes: Record<string, unknown>
+  }
+}
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
 const supabasePublishableKey =
@@ -7,12 +29,12 @@ const supabasePublishableKey =
 export type SupabaseInitializationStatus =
   'initialized' | 'not-configured' | 'initialization-failed'
 
-let client: ReturnType<typeof createClient> | null = null
+let client: SupabaseClient<Database> | null = null
 let status: SupabaseInitializationStatus = 'not-configured'
 
 if (supabaseUrl && supabasePublishableKey) {
   try {
-    client = createClient(supabaseUrl, supabasePublishableKey)
+    client = createClient<Database>(supabaseUrl, supabasePublishableKey)
     status = 'initialized'
   } catch {
     status = 'initialization-failed'
