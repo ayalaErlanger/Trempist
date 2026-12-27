@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useDemo } from '@/app/context'
+import { useApp } from '@/app/context'
 import { isIsraeliMobile } from '@/lib/validation'
 import {
   EmptyState,
@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/PageBits'
 
 export function NotificationsPage() {
-  const { state, user, dispatch } = useDemo()
+  const { state, user, dispatch } = useApp()
   if (!user) return null
   const notifications = state.notifications
     .filter((notice) => notice.userId === user.id)
@@ -86,7 +86,7 @@ export function NotificationsPage() {
 }
 
 export function ProfilePage() {
-  const { user, state, dispatch } = useDemo()
+  const { user, state, dispatch } = useApp()
   const [name, setName] = useState(user?.name ?? '')
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [city, setCity] = useState(user?.city ?? '')
@@ -97,18 +97,19 @@ export function ProfilePage() {
     (membership) =>
       membership.userId === user.id && membership.status === 'approved',
   )
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!isIsraeliMobile(phone))
       return setMessage('יש להזין מספר טלפון ישראלי תקין.')
-    dispatch({
+    setMessage('')
+    const saved = await dispatch({
       type: 'update-profile',
       name: name.trim(),
       phone: phone.trim(),
       city: city.trim(),
       phoneVisible,
     })
-    setMessage('הפרטים נשמרו בדפדפן הזה.')
+    if (saved) setMessage('הפרטים נשמרו.')
   }
   return (
     <div className="page-content narrow-page">
@@ -154,7 +155,7 @@ export function ProfilePage() {
               disabled
             />
             <small className="field-hint">
-              האימייל משמש לכניסה ולא ניתן לשנותו במצב הדגמה.
+              האימייל משמש לכניסה ולא ניתן לשנותו כאן.
             </small>
           </FormField>
           <FormField label="טלפון" required>
@@ -227,8 +228,8 @@ export function ProfilePage() {
         </div>
       </Panel>
       <p className="security-note">
-        <strong>הערת פרטיות:</strong> TRAMPIST פועל כרגע במצב הדגמה. הפרטים
-        נשמרים ב־localStorage במכשיר הזה ואינם מוגנים כמו חשבון שרת.
+        <strong>הערת פרטיות:</strong> השם שלך גלוי לחברי הקהילות שלך. מנהלי
+        הקהילה רואים גם את האימייל, הטלפון והעיר.
       </p>
     </div>
   )

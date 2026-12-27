@@ -1,29 +1,34 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useDemo } from '@/app/context'
-import { demoAccounts } from '@/services/demoStore'
+import {
+  changePassword,
+  sendPasswordReset,
+  signIn,
+  signUp,
+} from '@/services/auth'
+import { describeError } from '@/services/messages'
 import { isIsraeliMobile } from '@/lib/validation'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { Feedback, FormField, PrimaryButton } from '@/components/ui/PageBits'
 
 export function LoginPage() {
-  const { login } = useDemo()
-  const [email, setEmail] = useState('ayala@trampist.demo')
-  const [password, setPassword] = useState('demo123')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!(await login(email, password))) {
-      setError(
-        isSupabaseConfigured
-          ? 'כתובת האימייל או הסיסמה אינן נכונות.'
-          : 'כתובת האימייל או הסיסמה אינן נכונות. אפשר לבחור חשבון הדגמה מהרשימה.',
-      )
-      return
+    setError('')
+    setBusy(true)
+    try {
+      await signIn(email, password)
+      navigate('/dashboard')
+    } catch (cause) {
+      setError(describeError(cause))
+      setBusy(false)
     }
-    navigate('/dashboard')
   }
 
   return (
@@ -55,51 +60,15 @@ export function LoginPage() {
           />
         </FormField>
         <div className="form-inline-between">
-          <span className="muted-copy">
-            {isSupabaseConfigured ? 'התחברות לשרת' : 'התחברות במצב הדגמה'}
-          </span>
           <Link to="/recover">שכחת סיסמה?</Link>
         </div>
-        <PrimaryButton type="submit">
+        <PrimaryButton type="submit" disabled={busy}>
           כניסה לחשבון <span aria-hidden="true">←</span>
         </PrimaryButton>
       </form>
-      {!isSupabaseConfigured && (
-        <div className="demo-login-list">
-          <strong>כניסה מהירה לחשבון דמו</strong>
-          <span>
-            הסיסמה לכל החשבונות: <bdi>demo123</bdi>
-          </span>
-          <div>
-            {demoAccounts.map((account) => (
-              <button
-                key={account.email}
-                type="button"
-                onClick={() => {
-                  setEmail(account.email)
-                  setPassword('demo123')
-                  setError('')
-                }}
-              >
-                {account.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       <p className="auth-bottom-copy">
         עוד לא הצטרפת? <Link to="/register">יצירת חשבון</Link>
       </p>
-      {isSupabaseConfigured && (
-        <p className="auth-bottom-copy">
-          <Link to="/admin/setup">הגדרת מנהל מערכת</Link>
-        </p>
-      )}
-      <small className="demo-disclaimer">
-        {isSupabaseConfigured
-          ? 'החיבור מאומת באמצעות Supabase.'
-          : 'אימות מקומי לצורכי הדגמה בלבד. לא מדובר באימות מאובטח.'}
-      </small>
     </AuthLayout>
   )
 }
@@ -216,15 +185,17 @@ export function AdminSetupPage() {
 }
 
 export function RegisterPage() {
-  const { register } = useDemo()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [city, setCity] = useState('')
   const [password, setPassword] = useState('')
-  const [inviteCode, setInviteCode] = useState('CENTER24')
-  const [complete, setComplete] = useState(false)
+  const [inviteCode, setInviteCode] = useState('')
+  const [complete, setComplete] = useState<'confirm-email' | 'ready' | null>(
+    null,
+  )
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -232,11 +203,23 @@ export function RegisterPage() {
       return setError('הסיסמה צריכה להכיל לפחות 6 תווים.')
     if (!isIsraeliMobile(phone))
       return setError('יש להזין מספר טלפון ישראלי תקין.')
-    if (!(await register({ name, email, phone, city, password, inviteCode }))) {
-      return setError('האימייל כבר קיים או שקוד ההזמנה אינו תקין.')
-    }
     setError('')
-    setComplete(true)
+    setBusy(true)
+    try {
+      const mustConfirm = await signUp({
+        name,
+        email,
+        phone,
+        city,
+        password,
+        inviteCode,
+      })
+      setComplete(mustConfirm ? 'confirm-email' : 'ready')
+    } catch (cause) {
+      setError(describeError(cause))
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (complete)
@@ -244,21 +227,33 @@ export function RegisterPage() {
       <AuthLayout
         eyebrow="עוד צעד אחד"
         title="נרשמת בהצלחה."
-        description={
-          isSupabaseConfigured ? 'החשבון נוצר בשרת.' : 'החשבון נוצר במצב הדגמה.'
-        }
+        description="החשבון שלך נוצר."
       >
         <div className="confirmation-box">
           <span className="confirmation-mark">✓</span>
-          <h2>בקשת ההצטרפות נשלחה</h2>
-          <p>
-            {isSupabaseConfigured
-              ? 'נדרש אימות אימייל ואישור מנהל/ת הקהילה.'
-              : 'נדרש אימות אימייל ואישור מנהל/ת הקהילה. במצב הדגמה, מנהל/ת הקהילה יכול/ה לאשר אותה ממסך ניהול הקהילה.'}
-          </p>
-          <Link className="action-button action-primary" to="/communities">
-            למעבר לקהילות
-          </Link>
+          {complete === 'confirm-email' ? (
+            <>
+              <h2>נשאר לאשר את האימייל</h2>
+              <p>
+                שלחנו קישור אישור אל <bdi>{email}</bdi>. אחרי האישור והכניסה,
+                בקשת ההצטרפות תישלח למנהל/ת הקהילה.
+              </p>
+              <Link className="action-button action-primary" to="/login">
+                למעבר לכניסה
+              </Link>
+            </>
+          ) : (
+            <>
+              <h2>אפשר להתחיל</h2>
+              <p>
+                את מצב הבקשה להצטרף לקהילה אפשר לראות בעמוד הקהילות. הנסיעות
+                יוצגו לאחר אישור מנהל/ת הקהילה.
+              </p>
+              <Link className="action-button action-primary" to="/communities">
+                למעבר לקהילות
+              </Link>
+            </>
+          )}
         </div>
       </AuthLayout>
     )
@@ -329,25 +324,33 @@ export function RegisterPage() {
             onChange={(event) => setInviteCode(event.target.value)}
           />
         </FormField>
-        <PrimaryButton type="submit">יצירת חשבון</PrimaryButton>
+        <PrimaryButton type="submit" disabled={busy}>
+          יצירת חשבון
+        </PrimaryButton>
       </form>
       <p className="auth-bottom-copy">
         כבר יש חשבון? <Link to="/login">כניסה</Link>
       </p>
-      <small className="demo-disclaimer">
-        {isSupabaseConfigured
-          ? 'פרטי החשבון נשמרים בשרת Supabase.'
-          : 'הרשמה מקומית להדגמה בלבד. פרטי החשבון נשמרים בדפדפן הזה בלבד.'}
-      </small>
     </AuthLayout>
   )
 }
 
 export function RecoverPage() {
-  const { recover } = useDemo()
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    try {
+      await sendPasswordReset(email)
+      setSent(true)
+    } catch (cause) {
+      setError(describeError(cause))
+    }
+  }
+
   return (
     <AuthLayout
       eyebrow="איפוס גישה"
@@ -356,23 +359,10 @@ export function RecoverPage() {
     >
       {sent ? (
         <Feedback tone="success">
-          {isSupabaseConfigured
-            ? 'אם הכתובת קיימת, נשלחו אליה הוראות.'
-            : 'אם הכתובת קיימת, נשלחו אליה הוראות. במצב הדגמה לא נשלח אימייל בפועל.'}
+          אם הכתובת קיימת, נשלחו אליה הוראות לאיפוס הסיסמה.
         </Feedback>
       ) : (
-        <form
-          className="form-stack"
-          onSubmit={async (event) => {
-            event.preventDefault()
-            if (!(await recover(email))) {
-              setError('שליחת הוראות האיפוס נכשלה.')
-              return
-            }
-            setError('')
-            setSent(true)
-          }}
-        >
+        <form className="form-stack" onSubmit={submit}>
           {error && <Feedback tone="error">{error}</Feedback>}
           <FormField label="כתובת אימייל" required>
             <input
@@ -388,6 +378,50 @@ export function RecoverPage() {
       )}
       <p className="auth-bottom-copy">
         <Link to="/login">חזרה להתחברות</Link>
+      </p>
+    </AuthLayout>
+  )
+}
+
+export function ResetPasswordPage() {
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    try {
+      await changePassword(password)
+      navigate('/dashboard')
+    } catch (cause) {
+      setError(describeError(cause))
+    }
+  }
+
+  return (
+    <AuthLayout
+      eyebrow="איפוס גישה"
+      title="בוחרים סיסמה חדשה."
+      description="הסיסמה החדשה תשמש אותך מהכניסה הבאה."
+    >
+      <form className="form-stack" onSubmit={submit}>
+        {error && <Feedback tone="error">{error}</Feedback>}
+        <FormField label="סיסמה חדשה" required hint="לפחות 6 תווים">
+          <input
+            className="text-input"
+            type="password"
+            autoComplete="new-password"
+            minLength={6}
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </FormField>
+        <PrimaryButton type="submit">שמירת הסיסמה</PrimaryButton>
+      </form>
+      <p className="auth-bottom-copy">
+        <Link to="/recover">בקשת קישור חדש</Link>
       </p>
     </AuthLayout>
   )
