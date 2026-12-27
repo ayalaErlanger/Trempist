@@ -480,8 +480,12 @@ export async function runAction(
       return rpc('confirm_waitlist_seat', { p_request_id: action.requestId })
     case 'cancel-ride':
       return rpc('cancel_ride', { p_ride_id: action.rideId })
+    case 'complete-ride':
+      return rpc('complete_ride', { p_ride_id: action.rideId })
     case 'create-parcel':
       return createParcel(userId, action)
+    case 'cancel-parcel':
+      return rpc('cancel_parcel_request', { p_parcel_id: action.parcelId })
     case 'make-offer':
       return rpc('make_delivery_offer', {
         p_parcel_id: action.parcelId,

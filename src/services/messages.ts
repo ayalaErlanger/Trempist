@@ -29,6 +29,11 @@ const errorTexts: [string, string][] = [
   ['communities_invitation_code_check', 'קוד ההזמנה קצר מדי.'],
   ['Ride date and time must be in the future', 'מועד הנסיעה כבר עבר.'],
   ['already departed', 'הנסיעה כבר יצאה לדרך.'],
+  [
+    'cannot be completed before its scheduled time',
+    'אפשר לסיים נסיעה רק אחרי מועד היציאה.',
+  ],
+  ['Parcel request cannot be cancelled', 'כבר אי אפשר לבטל את בקשת המשלוח.'],
   ['An active request already exists', 'כבר שלחת בקשה לנסיעה הזאת.'],
   [
     'No seat is currently reserved',
@@ -38,6 +43,7 @@ const errorTexts: [string, string][] = [
   ['Parcel dates are invalid', 'תאריכי המשלוח אינם תקינים.'],
   ['Parcel pickup date has passed', 'מועד האיסוף כבר עבר.'],
   ['no longer accepting offers', 'הבקשה אינה פתוחה להצעות חדשות.'],
+  ['An active delivery offer already exists', 'כבר שלחת הצעה לבקשה הזאת.'],
   ['delivery_offers_one_active_per_provider', 'כבר שלחת הצעה לבקשה הזאת.'],
   [
     'Approved community membership required',

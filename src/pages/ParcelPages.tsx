@@ -576,6 +576,22 @@ export function ParcelDetailsPage() {
           )}
         </Panel>
       </div>
+      {isRequester &&
+        ['published', 'offer_received'].includes(parcel.status) && (
+          <Panel title="ניהול הבקשה">
+            <PrimaryButton
+              variant="quiet"
+              onClick={() => {
+                if (
+                  window.confirm('לבטל את בקשת המשלוח? הצעות ממתינות ייסגרו.')
+                )
+                  dispatch({ type: 'cancel-parcel', parcelId: parcel.id })
+              }}
+            >
+              ביטול בקשת המשלוח
+            </PrimaryButton>
+          </Panel>
+        )}
       {isProvider && (
         <Panel title="עדכון משלוח">
           <div className="button-row">

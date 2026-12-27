@@ -166,6 +166,7 @@ export type AppAction =
   | { type: 'cancel-ride-request'; requestId: string }
   | { type: 'confirm-waiting'; requestId: string }
   | { type: 'cancel-ride'; rideId: string }
+  | { type: 'complete-ride'; rideId: string }
   | {
       type: 'create-parcel'
       parcel: Omit<ParcelRequest, 'id' | 'requesterId' | 'status' | 'imageUrl'>
@@ -177,6 +178,7 @@ export type AppAction =
       message: string
       price: number | null
     }
+  | { type: 'cancel-parcel'; parcelId: string }
   | { type: 'cancel-offer'; offerId: string }
   | { type: 'offer-decision'; offerId: string; accepted: boolean }
   | {

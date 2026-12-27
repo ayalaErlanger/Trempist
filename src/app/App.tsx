@@ -137,7 +137,7 @@ export function App() {
                 to={item.to}
                 end={['/rides', '/parcels', '/communities'].includes(item.to)}
                 className={({ isActive }) =>
-                  `side-link${isActive ? 'side-link-active' : ''}`
+                  `side-link ${isActive ? 'side-link-active' : ''}`
                 }
                 onClick={() => setMenuOpen(false)}
               >

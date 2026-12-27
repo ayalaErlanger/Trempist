@@ -108,9 +108,10 @@ The document uses Hebrew (`lang="he"`) and right-to-left direction
 ## Supabase setup
 
 1. Create a project at <https://supabase.com>.
-2. In **SQL Editor**, run the two files in `supabase/migrations/` in name order:
-   `20261213134500_initial_schema.sql`, then
-   `20261223090000_client_integration.sql`. Do this before anyone registers.
+2. In **SQL Editor**, run the files in `supabase/migrations/` in name order.
+   Do this before anyone registers. If the database already ran the earlier
+   server migrations (`20261221…`), skip `20261223090000_client_integration.sql`
+   and run only `20261227090000_reconcile_client_integration.sql`.
 3. Copy `.env.example` to `.env` and fill in the project URL and the
    **publishable** key from the project's API settings. Restart `npm run dev`.
 4. In **Authentication → URL Configuration**, set the Site URL (for local work,

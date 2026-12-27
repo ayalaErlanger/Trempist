@@ -17,7 +17,7 @@ import {
   StatusPill,
 } from '@/components/ui/PageBits'
 import { formatDate, formatMoney } from '@/lib/format'
-import { localDateValue } from '@/lib/validation'
+import { hasDeparted, localDateValue } from '@/lib/validation'
 
 export function DashboardPage() {
   const { state, user, activeCommunity } = useApp()
@@ -189,7 +189,7 @@ export function DashboardPage() {
             <div className="notice-list">
               {notices.map((notice) => (
                 <Link
-                  className={`notice-row${notice.read ? '' : 'notice-unread'}`}
+                  className={`notice-row ${notice.read ? '' : 'notice-unread'}`}
                   to={notice.href}
                   key={notice.id}
                 >
@@ -1038,6 +1038,23 @@ export function MyRidesPage() {
                       >
                         פתיחת הנסיעה
                       </Link>
+                      {hasDeparted(ride) && (
+                        <PrimaryButton
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                'לסמן שהנסיעה הסתיימה? בקשות פתוחות ייסגרו.',
+                              )
+                            )
+                              dispatch({
+                                type: 'complete-ride',
+                                rideId: ride.id,
+                              })
+                          }}
+                        >
+                          סיום נסיעה
+                        </PrimaryButton>
+                      )}
                       <PrimaryButton
                         variant="quiet"
                         onClick={() => {

@@ -40,7 +40,7 @@ export function NotificationsPage() {
           <div className="notification-list">
             {notifications.map((notice) => (
               <Link
-                className={`notification-item${notice.read ? '' : 'notification-unread'}`}
+                className={`notification-item ${notice.read ? '' : 'notification-unread'}`}
                 to={notice.href}
                 key={notice.id}
                 onClick={() =>
