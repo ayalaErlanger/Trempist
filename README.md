@@ -38,7 +38,7 @@ only shows a setup message.
 - Request community membership by invitation code, approve or reject requests,
   switch between approved communities, and administer assigned communities.
 - Create, edit, activate, and deactivate communities as a platform
-  administrator; assign community administrators.
+  administrator; assign community administrators and delete users.
 - Manage a profile, phone visibility, and read/unread notifications.
 
 Records are scoped to active communities with approved membership, enforced by
@@ -108,14 +108,16 @@ The document uses Hebrew (`lang="he"`) and right-to-left direction
 ## Supabase setup
 
 1. Create a project at <https://supabase.com>.
-2. In **SQL Editor**, run the two files in `supabase/migrations/` in name order:
-   `20261213134500_initial_schema.sql`, then
-   `20261223090000_client_integration.sql`. Do this before anyone registers.
+2. In **SQL Editor**, run every file in `supabase/migrations/` in name order.
+   Do this before anyone registers.
 3. Copy `.env.example` to `.env` and fill in the project URL and the
    **publishable** key from the project's API settings. Restart `npm run dev`.
 4. In **Authentication → URL Configuration**, set the Site URL (for local work,
    `http://localhost:5173`) and add `<site>/communities` and
    `<site>/reset-password` as redirect URLs, for each address you use.
+   In **Authentication → Providers → Email**, require at least 8 characters,
+   lowercase and uppercase letters, digits, and symbols. Enable leaked-password
+   protection when your Supabase plan supports it.
 5. Register your own account in the application, then make it the platform
    administrator from the SQL Editor:
 

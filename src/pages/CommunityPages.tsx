@@ -438,6 +438,12 @@ export function PlatformAdminPage() {
     })
     if (assigned) setMessage('הרשאת מנהל/ת הקהילה עודכנה.')
   }
+  async function deleteUser(userId: string, name: string) {
+    if (!window.confirm(`למחוק את ${name}? הפעולה בלתי הפיכה.`)) return
+    setMessage('')
+    const deleted = await dispatch({ type: 'delete-user', userId })
+    if (deleted) setMessage('המשתמש/ת נמחק/ה.')
+  }
   return (
     <div className="page-content">
       <PageHeading
@@ -563,6 +569,15 @@ export function PlatformAdminPage() {
                     ? 'מנהלת קהילה'
                     : 'משתמש/ת'}
               </span>
+              {item.id !== state.currentUserId && (
+                <button
+                  type="button"
+                  className="platform-delete-button"
+                  onClick={() => void deleteUser(item.id, item.name)}
+                >
+                  מחיקה
+                </button>
+              )}
             </div>
           ))}
         </div>

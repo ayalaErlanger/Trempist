@@ -452,6 +452,10 @@ export async function runAction(
         p_user_id: action.userId,
         p_community_id: action.communityId,
       })
+    case 'delete-user':
+      return rpc('delete_user_as_platform_admin', {
+        p_user_id: action.userId,
+      })
     case 'create-ride':
       return rpc('create_ride', {
         p_community_id: action.ride.communityId,

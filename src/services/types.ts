@@ -157,6 +157,7 @@ export type AppAction =
       description: string
     }
   | { type: 'assign-admin'; userId: string; communityId: string }
+  | { type: 'delete-user'; userId: string }
   | {
       type: 'create-ride'
       ride: Omit<Ride, 'id' | 'ownerId' | 'seatsAvailable' | 'status'>

@@ -853,6 +853,26 @@ button:disabled {
   min-height: 86px;
   resize: vertical;
 }
+.password-input-wrap {
+  position: relative;
+  display: block;
+}
+.password-input-wrap .text-input {
+  padding-inline-end: 58px;
+}
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 7px;
+  top: 50%;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: #71621a;
+  font-size: 10px;
+  font-weight: 700;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
 .input-disabled {
   color: #777;
   background: #f4f3ef;
@@ -1901,6 +1921,18 @@ button:disabled {
 .role-label {
   color: #71621a;
   font-size: 9px;
+}
+.platform-delete-button {
+  padding: 5px 8px;
+  border: 1px solid #d6a7a3;
+  border-radius: 4px;
+  background: #fff;
+  color: #a63131;
+  font-size: 9px;
+  cursor: pointer;
+}
+.platform-delete-button:hover {
+  background: #fff4f3;
 }
 .notification-list {
   display: grid;

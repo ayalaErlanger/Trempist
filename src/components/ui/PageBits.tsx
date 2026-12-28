@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
 
 export function PageHeading({
   eyebrow,
@@ -115,6 +115,33 @@ export function FormField({
       {children}
       {hint && <small className="field-hint">{hint}</small>}
     </label>
+  )
+}
+
+export function PasswordInput({
+  className = '',
+  ...props
+}: InputHTMLAttributes<HTMLInputElement>) {
+  const [visible, setVisible] = useState(false)
+  const label = visible ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'
+
+  return (
+    <span className="password-input-wrap">
+      <input
+        {...props}
+        className={`text-input ${className}`}
+        type={visible ? 'text' : 'password'}
+      />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={label}
+        aria-pressed={visible}
+        onClick={() => setVisible((current) => !current)}
+      >
+        {visible ? 'הסתר' : 'הצגה'}
+      </button>
+    </span>
   )
 }
 

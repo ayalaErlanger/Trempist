@@ -7,9 +7,18 @@ import {
   signUp,
 } from '@/services/auth'
 import { describeError } from '@/services/messages'
-import { isIsraeliMobile } from '@/lib/validation'
+import {
+  isIsraeliMobile,
+  isStrongPassword,
+  PASSWORD_HINT,
+} from '@/lib/validation'
 import { isSupabaseConfigured, supabase } from '@/lib/supabase'
-import { Feedback, FormField, PrimaryButton } from '@/components/ui/PageBits'
+import {
+  Feedback,
+  FormField,
+  PasswordInput,
+  PrimaryButton,
+} from '@/components/ui/PageBits'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -50,9 +59,7 @@ export function LoginPage() {
           />
         </FormField>
         <FormField label="סיסמה" required>
-          <input
-            className="text-input"
-            type="password"
+          <PasswordInput
             autoComplete="current-password"
             required
             value={password}
@@ -90,8 +97,8 @@ export function AdminSetupPage() {
       setError('השרת האמיתי אינו מוגדר.')
       return
     }
-    if (password.length < 6) {
-      setError('הסיסמה צריכה להכיל לפחות 6 תווים.')
+    if (!isStrongPassword(password)) {
+      setError(PASSWORD_HINT)
       return
     }
 
@@ -162,12 +169,10 @@ export function AdminSetupPage() {
             onChange={(event) => setEmail(event.target.value)}
           />
         </FormField>
-        <FormField label="סיסמה" required hint="לפחות 6 תווים">
-          <input
-            className="text-input"
-            type="password"
+        <FormField label="סיסמה" required hint={PASSWORD_HINT}>
+          <PasswordInput
             autoComplete="new-password"
-            minLength={6}
+            minLength={8}
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -199,8 +204,7 @@ export function RegisterPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (password.length < 6)
-      return setError('הסיסמה צריכה להכיל לפחות 6 תווים.')
+    if (!isStrongPassword(password)) return setError(PASSWORD_HINT)
     if (!isIsraeliMobile(phone))
       return setError('יש להזין מספר טלפון ישראלי תקין.')
     setError('')
@@ -305,12 +309,10 @@ export function RegisterPage() {
             onChange={(event) => setCity(event.target.value)}
           />
         </FormField>
-        <FormField label="סיסמה" required hint="לפחות 6 תווים">
-          <input
-            className="text-input"
-            type="password"
+        <FormField label="סיסמה" required hint={PASSWORD_HINT}>
+          <PasswordInput
             autoComplete="new-password"
-            minLength={6}
+            minLength={8}
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -391,6 +393,10 @@ export function ResetPasswordPage() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+    if (!isStrongPassword(password)) {
+      setError(PASSWORD_HINT)
+      return
+    }
     try {
       await changePassword(password)
       navigate('/dashboard')
@@ -407,12 +413,10 @@ export function ResetPasswordPage() {
     >
       <form className="form-stack" onSubmit={submit}>
         {error && <Feedback tone="error">{error}</Feedback>}
-        <FormField label="סיסמה חדשה" required hint="לפחות 6 תווים">
-          <input
-            className="text-input"
-            type="password"
+        <FormField label="סיסמה חדשה" required hint={PASSWORD_HINT}>
+          <PasswordInput
             autoComplete="new-password"
-            minLength={6}
+            minLength={8}
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
